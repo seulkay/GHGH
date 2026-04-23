@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>와이프 두더지 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Noto Sans KR", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top, #fff0f6 0%, #ffd6e7 35%, #ffc2dc 70%, #ffb3d4 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #5a2440;
+    }
+
+    .game-wrap {
+      width: min(920px, 95vw);
+      padding: 24px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 20px 50px rgba(163, 52, 109, 0.2);
+      backdrop-filter: blur(8px);
+    }
+
+    .title {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      color: #c2185b;
+    }
+
+    .title p {
+      margin: 8px 0 0;
+      color: #7b4862;
+      font-size: 15px;
+    }
+
+    .top-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #fff5fa, #ffe1ee);
+      border: 1px solid rgba(194, 24, 91, 0.12);
+    }
+
+    .info-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      min-width: 120px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: white;
+      box-shadow: 0 8px 18px rgba(194, 24, 91, 0.08);
+    }
+
+    .card .label {
+      font-size: 13px;
+      color: #9a6580;
+      margin-bottom: 4px;
+    }
+
+    .card .value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #c2185b;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #ff4f96, #ff75b1);
+      color: white;
+      box-shadow: 0 10px 20px rgba(255, 79, 150, 0.28);
+    }
+
+    .reset-btn {
+      background: #fff;
+      color: #c2185b;
+      border: 1px solid rgba(194, 24, 91, 0.18);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      justify-items: center;
+    }
+
+    .hole {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 240px;
+      min-height: 170px;
+      overflow: hidden;
+      border-radius: 24px;
+      background:
+        linear-gradient(to top, #9c6a4d 0%, #b9815d 45%, #d5a17d 100%);
+      box-shadow:
+        inset 0 14px 20px rgba(255,255,255,0.15),
+        inset 0 -18px 24px rgba(0,0,0,0.15),
+        0 12px 22px rgba(90, 36, 64, 0.15);
+    }
+
+    .hole::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: 74%;
+      height: 24%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #2b1a15 0%, #1a0f0d 60%, #090505 100%);
+      box-shadow: inset 0 8px 14px rgba(255,255,255,0.05);
+      z-index: 3;
+    }
+
+    .mole {
+      position: absolute;
+      left: 50%;
+      bottom: -78%;
+      transform: translateX(-50%);
+      width: 72%;
+      height: 78%;
+      border-radius: 50% 50% 16px 16px;
+      overflow: visible;
+      transition: bottom 0.18s ease;
+      z-index: 2;
+      user-select: none;
+    }
+
+    .mole.up {
+      bottom: 18%;
+    }
+
+    .mole.hit img {
+      transform: scale(0.96);
+      filter: brightness(1.05);
+    }
+
+    .mole img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50% 50% 14px 14px;
+      border: 4px solid #fff0f6;
+      box-shadow: 0 12px 18px rgba(0,0,0,0.16);
+      pointer-events: none;
+      transition: transform 0.12s ease;
+    }
+
+    .heart-burst {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      text-shadow: 0 4px 10px rgba(255, 105, 180, 0.25);
+    }
+
+    .heart-burst.show {
+      animation: floatHeart 0.8s ease forwards;
+    }
+
+    @keyframes floatHeart {
+      0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(8px) scale(0.5);
+      }
+      20% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0) scale(1.15);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-42px) scale(1);
+      }
+    }
+
+    .message {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #c2185b;
+      min-height: 24px;
+    }
+
+    .footer-tip {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 13px;
+      color: #8a5d73;
+    }
+
+    @media (max-width: 720px) {
+      .board {
+        gap: 14px;
+      }
+
+      .hole {
+        border-radius: 18px;
+      }
+
+      .card {
+        min-width: 100px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <div class="title">
+      <h1>💗 와이프 두더지 게임 💗</h1>
+      <p>랜덤으로 나타나는 와이프를 클릭해서 1분 동안 최고 점수를 기록해보세요!</p>
+    </div>
+
+    <div class="top-panel">
+      <div class="info-group">
+        <div class="card">
+          <div class="label">점수</div>
+          <div class="value" id="score">0</div>
+        </div>
+        <div class="card">
+          <div class="label">남은 시간</div>
+          <div class="value" id="time">60</div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="start-btn" id="startBtn">게임 시작</button>
+        <button class="reset-btn" id="resetBtn">리셋</button>
+      </div>
+    </div>
+
+    <div class="board" id="board">
+      <!-- JS로 3x3 홀 생성 -->
+    </div>
+
+    <div class="message" id="message">시작 버튼을 눌러 게임을 시작하세요.</div>
+    <div class="footer-tip">한 번 맞힐 때마다 +1점 / 0.5초마다 랜덤하게 1명 등장</div>
+  </div>
+
+  <script>
+    const IMAGE_URL = "https://www.genspark.ai/api/files/s/SMxlCwdE";
+
+    const board = document.getElementById("board");
+    const scoreEl = document.getElementById("score");
+    const timeEl = document.getElementById("time");
+    const messageEl = document.getElementById("message");
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const HOLE_COUNT = 9;
+    const GAME_DURATION = 60;     // 1분
+    const SPAWN_INTERVAL = 500;   // 0.5초
+
+    let score = 0;
+    let timeLeft = GAME_DURATION;
+    let gameRunning = false;
+    let timerInterval = null;
+    let spawnInterval = null;
+    let currentMole = null;
+
+    function createBoard() {
+      board.innerHTML = "";
+
+      for (let i = 0; i < HOLE_COUNT; i++) {
+        const hole = document.createElement("div");
+        hole.className = "hole";
+
+        const mole = document.createElement("div");
+        mole.className = "mole";
+        mole.dataset.index = i;
+        mole.dataset.hit = "false";
+
+        const heart = document.createElement("div");
+        heart.className = "heart-burst";
+        heart.textContent = "💖";
+
+        const img = document.createElement("img");
+        img.src = IMAGE_URL;
+        img.alt = "와이프 두더지";
+
+        mole.appendChild(heart);
+        mole.appendChild(img);
+        hole.appendChild(mole);
+        board.appendChild(hole);
+
+        mole.addEventListener("click", () => hitMole(mole));
+      }
+    }
+
+    function getAllMoles() {
+      return [...document.querySelectorAll(".mole")];
+    }
+
+    function hideAllMoles() {
+      getAllMoles().forEach(mole => {
+        mole.classList.remove("up", "hit");
+        mole.dataset.hit = "false";
+        const heart = mole.querySelector(".heart-burst");
+        heart.classList.remove("show");
+      });
+      currentMole = null;
+    }
+
+    function showRandomMole() {
+      if (!gameRunning) return;
+
+      const moles = getAllMoles();
+
+      if (currentMole) {
+        currentMole.classList.remove("up", "hit");
+        currentMole.dataset.hit = "false";
+        const oldHeart = currentMole.querySelector(".heart-burst");
+        oldHeart.classList.remove("show");
+      }
+
+      const randomIndex = Math.floor(Math.random() * moles.length);
+      const selected = moles[randomIndex];
+
+      selected.classList.add("up");
+      selected.dataset.hit = "false";
+      currentMole = selected;
+    }
+
+    function hitMole(mole) {
+      if (!gameRunning) return;
+      if (!mole.classList.contains("up")) return;
+      if (mole.dataset.hit === "true") return;
+
+      mole.dataset.hit = "true";
+      mole.classList.add("hit");
+
+      score += 1;
+      scoreEl.textContent = score;
+
+      const heart = mole.querySelector(".heart-burst");
+      heart.classList.remove("show");
+      void heart.offsetWidth; // 애니메이션 재시작
+      heart.classList.add("show");
+
+      setTimeout(() => {
+        mole.classList.remove("up", "hit");
+      }, 160);
+    }
+
+    function startGame() {
+      if (gameRunning) return;
+
+      gameRunning = true;
+      score = 0;
+      timeLeft = GAME_DURATION;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      messageEl.textContent = "게임 진행 중! 와이프를 클릭하세요 💘";
+      startBtn.disabled = true;
+      startBtn.style.opacity = "0.6";
+      hideAllMoles();
+
+      showRandomMole();
+
+      spawnInterval = setInterval(() => {
+        showRandomMole();
+      }, SPAWN_INTERVAL);
+
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      clearInterval(timerInterval);
+      clearInterval(spawnInterval);
+      timerInterval = null;
+      spawnInterval = null;
+      hideAllMoles();
+
+      messageEl.textContent = `게임 종료! 최종 점수는 ${score}점입니다 🎉`;
+      startBtn.disabled = false;
+      startBtn.style.opacity = "1";
+    }
+
+    function resetGame() {
+      gameRunning = false;
+      clearInterval(timerInterval);
+      clearInterval(spawnInterval);
+      timerInterval = null;
+      spawnInterval = null;
+      score = 0;
+      timeLeft = GAME_DURATION;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      hideAllMoles();
+      messageEl.textContent = "시작 버튼을 눌러 게임을 시작하세요.";
+      startBtn.disabled = false;
+      startBtn.style.opacity = "1";
+    }
+
+    startBtn.addEventListener("click", startGame);
+    resetBtn.addEventListener("click", resetGame);
+
+    createBoard();
+  </script>
+</body>
+</html>
